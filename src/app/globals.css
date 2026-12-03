@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+
+  --color-ink: #0b0b0f;
+  --color-ink-2: #2c2c30;
+  --color-muted: #6e6e73;
+  --color-faint: #a1a1a6;
+  --color-hairline: rgb(0 0 0 / 0.07);
+  --color-canvas: #f5f5f7;
+  --color-fill: #f0f0f3;
+
+  --color-accent: #0a6cff;
+  --color-accent-soft: #eaf2ff;
+  --color-go: #18975a;
+  --color-go-soft: #e8f6ee;
+  --color-warn: #b86e00;
+  --color-warn-soft: #fdf4e3;
+  --color-stop: #d12f24;
+  --color-stop-soft: #fdeeec;
+  --color-demo: #7a5af8;
+  --color-demo-soft: #f2efff;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 30px -14px rgb(0 0 0 / 0.14);
+  --shadow-float: 0 2px 8px rgb(0 0 0 / 0.06), 0 28px 56px -18px rgb(0 0 0 / 0.28);
+  --shadow-pill: 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 12px -4px rgb(0 0 0 / 0.16);
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(0.6); opacity: 0.55; }
+    100% { transform: scale(2.6); opacity: 0; }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01", "ss03";
+  }
+  body {
+    @apply bg-canvas text-ink;
+  }
+  ::selection {
+    background: rgb(10 108 255 / 0.18);
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #ececef 0%, #f6f6f8 50%, #ececef 100%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+  border-radius: 10px;
+}
+
+/* ---------------------------------------------------------------------------
+   Indoor map markers (DOM markers on top of MapLibre)
+--------------------------------------------------------------------------- */
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+  background: rgb(255 255 255 / 0.7) !important;
+  backdrop-filter: blur(8px);
+  border-radius: 8px 0 0 0;
+}
+.maplibregl-ctrl-group {
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-pill) !important;
+  overflow: hidden;
+}
+
+.gw-marker {
+  pointer-events: auto;
+  transition: opacity 0.25s ease; /* never transition transform: MapLibre positions markers with it */
+}
+.gw-hidden {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.gw-gate {
+  transition: transform 0.2s ease, background 0.2s ease;
+  font: 600 11px/1 var(--font-sans);
+  letter-spacing: -0.01em;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: white;
+  color: var(--color-ink);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 2px 6px -2px rgb(0 0 0 / 0.18);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.gw-gate[data-active="true"] {
+  background: var(--color-ink);
+  color: white;
+  padding: 7px 10px;
+  font-size: 13px;
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.45);
+  z-index: 3;
+}
+
+.gw-poi {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: white;
+  box-shadow: 0 0 0 2px white, 0 2px 6px -1px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+.gw-poi svg {
+  width: 13px;
+  height: 13px;
+}
+
+.gw-checkpoint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px 5px 6px;
+  border-radius: 999px;
+  background: white;
+  font: 600 11px/1 var(--font-sans);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 4px 12px -4px rgb(0 0 0 / 0.25);
+  white-space: nowrap;
+}
+.gw-checkpoint .dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: white;
+}
+.gw-checkpoint .dot svg {
+  width: 10px;
+  height: 10px;
+}
+
+.gw-label {
+  font: 600 10.5px/1.1 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8e8e93;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 0 0 3px white, 0 0 3px white;
+}
+
+.gw-me {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+.gw-me .core {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 3px white, 0 2px 8px rgb(10 108 255 / 0.45);
+}
+.gw-me .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgb(10 108 255 / 0.35);
+  animation: var(--animate-pulse-ring);
+}
+.gw-me[data-manual="true"] .core {
+  background: #4a8dff;
+}
+
+.gw-dest {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 3px white, 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+[data-zoom="far"] .gw-poi,
+[data-zoom="mid"] .gw-poi,
+[data-zoom="far"] .gw-label {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-zoom="far"] .gw-gate:not([data-active="true"]) {
+  font-size: 0;
+  padding: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #8e8e93;
+  box-shadow: 0 0 0 1.5px white;
+}
+[data-zoom="far"] .gw-checkpoint {
+  padding: 3px;
+  gap: 0;
+}
+[data-zoom="far"] .gw-checkpoint .txt {
+  display: none;
+}
