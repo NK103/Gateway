@@ -12,8 +12,10 @@
 // ---------------------------------------------------------------------------
 
 /** live = fetched from the upstream API just now; cached = served from cache
- *  (possibly because upstream failed); demo = simulated, never real-time. */
-export type DataSource = "live" | "cached" | "demo";
+ *  (possibly because upstream failed); demo = simulated, never real-time;
+ *  reference = static, publicly known facts bundled with the app (codes,
+ *  names, time zones) or computed from them — not live, but not invented. */
+export type DataSource = "live" | "cached" | "demo" | "reference";
 
 export interface Provenance {
   source: DataSource;

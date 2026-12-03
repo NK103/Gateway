@@ -2,7 +2,7 @@
   "name": "gateway",
   "version": "0.1.0",
   "private": true,
-  "description": "GATEWAY \u2014 intelligent airport navigation (prototype)",
+  "description": "GATEWAY — intelligent airport navigation (prototype)",
   "scripts": {
     "postinstall": "node scripts/copy-maplibre-worker.mjs",
     "dev": "node scripts/copy-maplibre-worker.mjs && next dev",
@@ -13,6 +13,9 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
+    "bwip-js": "^4.11.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.87.0",
     "maplibre-gl": "^6.20.0",

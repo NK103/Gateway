@@ -98,7 +98,7 @@ export function AirportMapView(props: AirportMapViewProps) {
       pitchWithRotate: false,
     });
     m.touchZoomRotate.disableRotation();
-    if (window.innerWidth >= 1024) m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    // Phone app: pinch to zoom; no zoom buttons (they would sit under the status bar).
     m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Demo floor plan · GATEWAY" }), "bottom-right");
     mapRef.current = m;
 
@@ -383,7 +383,7 @@ export function AirportMapView(props: AirportMapViewProps) {
     const run = () => {
       const pts = r.legs.flatMap((l) => [ll(l.from), ll(l.to)]);
       const b = pts.reduce((acc, p) => acc.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]));
-      m.fitBounds(b, { padding: pad(props.padding, 60), duration: 900, maxZoom: 18.6 });
+      m.fitBounds(b, { padding: fitPad(m, props.padding, 28), duration: 900, maxZoom: 18.6 });
     };
     if (m.loaded()) run();
     else m.once("load", run);
@@ -410,6 +410,31 @@ export function AirportMapView(props: AirportMapViewProps) {
       <div ref={container} className="h-full w-full" data-zoom="near" />
     </div>
   );
+}
+
+/**
+ * Padding for fitting a route, clamped so at least ~45% of the canvas stays
+ * usable — on a phone the sheet + tab bar can cover most of the screen, and
+ * MapLibre silently refuses to fit when padding leaves no room.
+ */
+function fitPad(m: MLMap, p: MapPadding, extra: number) {
+  const { clientWidth: w, clientHeight: h } = m.getContainer();
+  const q = pad(p, extra);
+  const minH = Math.max(160, h * 0.3);
+  const minW = Math.max(160, w * 0.45);
+  const vy = q.top + q.bottom;
+  if (h - vy < minH && vy > 0) {
+    const k = Math.max(0, h - minH) / vy;
+    q.top = Math.round(q.top * k);
+    q.bottom = Math.round(q.bottom * k);
+  }
+  const vx = q.left + q.right;
+  if (w - vx < minW && vx > 0) {
+    const k = Math.max(0, w - minW) / vx;
+    q.left = Math.round(q.left * k);
+    q.right = Math.round(q.right * k);
+  }
+  return q;
 }
 
 function pad(p: MapPadding, extra: number) {

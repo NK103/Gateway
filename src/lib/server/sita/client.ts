@@ -1,43 +1,75 @@
 import "server-only";
 import { config } from "../config";
-import { fetchWithTimeout, UpstreamError } from "../http";
+import { fetchWithTimeout, NotConfiguredError, UpstreamError } from "../http";
 import { getAccessToken, invalidateToken } from "./oauth";
+import { enabledProducts, product, type SitaProductKey } from "./products";
 
 /**
  * Authenticated GET against a SITA API with rate-limit awareness.
  *
- * Rate limiting per developer.aero §2.1.5: responses carry
+ * Rate limiting per developer.aero §2.x: responses carry
  * X-RateLimit-Limit / -Remaining / -Policy / -Reset; once exceeded a
  * `retry-after` header gives the epoch timestamp at which the window resets.
+ * Limits are tracked per product, since each product is a separate subscription.
  */
-let blockedUntil = 0;
-export const rateLimitState = { remaining: null as number | null, limit: null as number | null };
+interface RateState {
+  remaining: number | null;
+  limit: number | null;
+  blockedUntil: number;
+}
+const rate = new Map<SitaProductKey, RateState>();
+const stateFor = (k: SitaProductKey) => {
+  let s = rate.get(k);
+  if (!s) rate.set(k, (s = { remaining: null, limit: null, blockedUntil: 0 }));
+  return s;
+};
 
-export async function sitaGet<T>(path: string, baseUrl = config.sita.baseUrl): Promise<T> {
-  if (Date.now() < blockedUntil) {
-    throw new UpstreamError("SITA rate limit reached — serving cache until the window resets", 429, Math.ceil((blockedUntil - Date.now()) / 1000));
+/** Flight Status rate limit (kept for backwards compatibility). */
+export const rateLimitState = {
+  get remaining() {
+    return stateFor("flifo").remaining;
+  },
+  get limit() {
+    return stateFor("flifo").limit;
+  },
+  toJSON() {
+    return { remaining: this.remaining, limit: this.limit };
+  },
+};
+
+export function rateLimitFor(k: SitaProductKey) {
+  const s = stateFor(k);
+  return { remaining: s.remaining, limit: s.limit, blockedForSec: s.blockedUntil > Date.now() ? Math.ceil((s.blockedUntil - Date.now()) / 1000) : 0 };
+}
+
+async function request(path: string, key: SitaProductKey, accept: string): Promise<Response> {
+  if (!enabledProducts().has(key)) throw new NotConfiguredError(`SITA product "${key}" is not enabled (SITA_PRODUCTS)`);
+  const p = product(key);
+  const st = stateFor(key);
+  if (Date.now() < st.blockedUntil) {
+    throw new UpstreamError(`${p.name} rate limit reached — serving cache until the window resets`, 429, Math.ceil((st.blockedUntil - Date.now()) / 1000));
   }
-  const url = `${baseUrl}${path}`;
+  const url = `${p.baseUrl}${path}`;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const token = await getAccessToken(baseUrl);
+    const token = await getAccessToken(p.tokenUrl);
     const res = await fetchWithTimeout(url, {
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: accept },
       timeoutMs: config.sita.timeoutMs,
     });
     const rem = res.headers.get("x-ratelimit-remaining");
     const lim = res.headers.get("x-ratelimit-limit");
-    if (rem) rateLimitState.remaining = Number(rem);
-    if (lim) rateLimitState.limit = Number(lim);
+    if (rem) st.remaining = Number(rem);
+    if (lim) st.limit = Number(lim);
 
     if (res.status === 401 && attempt === 0) {
-      invalidateToken(baseUrl);
+      invalidateToken(p.tokenUrl);
       continue;
     }
     if (res.status === 429) {
       const ra = Number(res.headers.get("retry-after"));
       // Documented as an epoch timestamp; tolerate seconds-delta as well.
-      blockedUntil = ra > 1e9 ? (ra > 1e12 ? ra : ra * 1000) : Date.now() + (ra || 60) * 1000;
-      throw new UpstreamError("SITA rate limit exceeded", 429, Math.ceil((blockedUntil - Date.now()) / 1000));
+      st.blockedUntil = ra > 1e9 ? (ra > 1e12 ? ra : ra * 1000) : Date.now() + (ra || 60) * 1000;
+      throw new UpstreamError(`${p.name} rate limit exceeded`, 429, Math.ceil((st.blockedUntil - Date.now()) / 1000));
     }
     if (!res.ok) {
       let body: unknown;
@@ -46,9 +78,18 @@ export async function sitaGet<T>(path: string, baseUrl = config.sita.baseUrl): P
       } catch {
         body = undefined;
       }
-      throw new UpstreamError(`SITA request failed (${res.status})`, res.status, undefined, body);
+      throw new UpstreamError(`${p.name} request failed (${res.status})`, res.status, undefined, body);
     }
-    return (await res.json()) as T;
+    return res;
   }
-  throw new UpstreamError("SITA authentication failed", 401);
+  throw new UpstreamError(`${p.name} authentication failed`, 401);
+}
+
+export async function sitaGet<T>(path: string, key: SitaProductKey = "flifo"): Promise<T> {
+  return (await (await request(path, key, "application/json")).json()) as T;
+}
+
+/** For endpoints that answer text/plain (e.g. Flight Follower's base64 image). */
+export async function sitaGetText(path: string, key: SitaProductKey): Promise<string> {
+  return (await request(path, key, "text/plain, application/json")).text();
 }

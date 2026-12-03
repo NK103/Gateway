@@ -12,9 +12,8 @@ import { fetchWithTimeout, NotConfiguredError, UpstreamError } from "../http";
  *   - Tokens expire one hour after issue.
  *   - API calls then send `Authorization: Bearer <access_token>`.
  *
- * Each SITA product has its own token path (e.g. /flifo/oauth/token,
- * /fids/oauth/token), so the token URL is derived from the product base URL
- * unless SITA_TOKEN_URL overrides it.
+ * Each SITA product has its own token endpoint (e.g. /flifo/oauth/token,
+ * /weather/oauth/token); tokens are cached per endpoint. See products.ts.
  */
 interface Token {
   accessToken: string;
@@ -24,16 +23,12 @@ interface Token {
 const tokens = new Map<string, Token>();
 const inflight = new Map<string, Promise<Token>>();
 
-export function tokenUrlFor(baseUrl: string) {
-  return config.sita.tokenUrl ?? `${baseUrl}/oauth/token`;
-}
-
-export async function getAccessToken(baseUrl = config.sita.baseUrl): Promise<string> {
+/** @param url the product's token endpoint (see products.ts). */
+export async function getAccessToken(url: string): Promise<string> {
   const { clientId, clientSecret } = config.sita;
   if (!clientId || !clientSecret) {
     throw new NotConfiguredError("SITA_CLIENT_ID / SITA_CLIENT_SECRET are not set");
   }
-  const url = tokenUrlFor(baseUrl);
   const existing = tokens.get(url);
   if (existing && existing.expiresAt - 60_000 > Date.now()) return existing.accessToken;
 
@@ -70,6 +65,6 @@ async function requestToken(url: string, clientId: string, clientSecret: string)
 }
 
 /** Drop a cached token (e.g. after a 401). */
-export function invalidateToken(baseUrl = config.sita.baseUrl) {
-  tokens.delete(tokenUrlFor(baseUrl));
+export function invalidateToken(url: string) {
+  tokens.delete(url);
 }

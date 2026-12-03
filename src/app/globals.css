@@ -235,3 +235,120 @@
 [data-zoom="far"] .gw-checkpoint .txt {
   display: none;
 }
+
+/* ---------------------------------------------------------------------------
+   App frame — GATEWAY is a phone app. On a phone it fills the screen; on a
+   larger browser window it is shown inside a device frame. `.gw-screen` has a
+   transform, which makes it the containing block for every `position: fixed`
+   element (tab bar, sheets, modals, toasts), so they stay inside the "phone".
+--------------------------------------------------------------------------- */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabbar-h: calc(56px + max(var(--safe-bottom), 10px));
+}
+
+.gw-stage {
+  min-height: 100dvh;
+}
+.gw-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-canvas);
+  transform: translateZ(0);
+}
+.gw-statusbar,
+.gw-device-chrome {
+  display: none;
+}
+
+@media (min-width: 640px) and (min-height: 560px) {
+  :root {
+    --safe-top: 50px;
+    --safe-bottom: 18px;
+  }
+  body {
+    background:
+      radial-gradient(1200px 700px at 15% -10%, #dfe8ff 0%, transparent 60%),
+      radial-gradient(900px 600px at 110% 110%, #efe7ff 0%, transparent 55%),
+      #eceef3;
+  }
+  .gw-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 64px;
+    padding: 24px;
+  }
+  .gw-device {
+    position: relative;
+    flex: none;
+    width: 402px;
+    height: min(874px, calc(100dvh - 48px));
+    padding: 11px;
+    border-radius: 62px;
+    background: linear-gradient(145deg, #2b2c30, #0d0d10 40%, #1d1e22);
+    box-shadow:
+      0 0 0 1.5px #4a4b50,
+      0 0 0 3px #111,
+      0 50px 100px -30px rgb(20 24 40 / 0.55),
+      0 30px 60px -30px rgb(0 0 0 / 0.5);
+  }
+  .gw-screen {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+    border-radius: 51px;
+    isolation: isolate;
+  }
+  .gw-statusbar {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 200;
+    display: flex;
+    height: 50px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 30px 0 40px;
+    pointer-events: none;
+    font: 600 15.5px/1 var(--font-sans);
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+  .gw-statusbar[data-tone="light"] {
+    color: white;
+  }
+  .gw-island {
+    position: absolute;
+    left: 50%;
+    top: 11px;
+    width: 122px;
+    height: 35px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #000;
+  }
+  .gw-home-indicator {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    z-index: 200;
+    width: 136px;
+    height: 5px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.85);
+    pointer-events: none;
+  }
+  .gw-device-chrome {
+    display: block;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  .gw-aside {
+    display: block !important;
+  }
+}

@@ -29,7 +29,7 @@ export function SecurityView() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-2xl pt-8">
+      <div className="pt-3">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.03em]">Security</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[14px] text-muted">
@@ -92,7 +92,7 @@ export function SecurityView() {
           })}
         </Card>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="mt-6 grid gap-3">
           <Card className="p-5">
             <p className="flex items-center gap-2 text-[14px] font-semibold">
               <Clock3 size={16} /> How we recommend

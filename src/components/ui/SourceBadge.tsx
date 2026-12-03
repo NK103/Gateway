@@ -4,7 +4,7 @@ import type { DataSource, Provenance } from "@/lib/types";
 import { relativeAgo } from "@/lib/format";
 import { useNow } from "@/hooks/useNow";
 
-const LABEL: Record<DataSource, string> = { live: "Live", cached: "Cached", demo: "Simulated" };
+const LABEL: Record<DataSource, string> = { live: "Live", cached: "Cached", demo: "Simulated", reference: "Reference" };
 
 /**
  * Data provenance pill. Live = green, cached = grey, demo = violet.
@@ -22,13 +22,14 @@ export function SourceBadge({ meta, className, showTime = true }: { meta?: Prove
         s === "live" && "bg-go-soft text-go",
         s === "cached" && "bg-fill text-muted",
         s === "demo" && "bg-demo-soft text-demo",
+        s === "reference" && "bg-accent/10 text-accent",
         className,
       )}
     >
-      <span className={clsx("size-1.5 rounded-full", s === "live" ? "bg-go" : s === "cached" ? "bg-faint" : "bg-demo")} />
+      <span className={clsx("size-1.5 rounded-full", s === "live" ? "bg-go" : s === "cached" ? "bg-faint" : s === "reference" ? "bg-accent" : "bg-demo")} />
       {LABEL[s]}
       {meta.stale && " · stale"}
-      {showTime && s !== "demo" && <span className="opacity-70">· {relativeAgo(meta.fetchedAt, now)}</span>}
+      {showTime && (s === "live" || s === "cached") && <span className="opacity-70">· {relativeAgo(meta.fetchedAt, now)}</span>}
     </span>
   );
 }

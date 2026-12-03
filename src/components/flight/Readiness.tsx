@@ -52,7 +52,7 @@ export function ReadinessCard({ readiness, fromLabel, className, compact }: { re
               </span>
             </div>
           </div>
-          <div className={clsx("mt-4 grid grid-cols-2 gap-2", !compact && "sm:grid-cols-4")}>
+          <div className="mt-4 grid grid-cols-2 gap-2">
             <Metric icon={<Footprints size={14} />} label="Walk" value={formatMinutes(readiness.walkMinutes)} />
             <Metric icon={<ShieldCheck size={14} />} label="Security" value={readiness.queueMinutes == null ? "—" : formatMinutes(readiness.queueMinutes)} />
             <Metric icon={<Timer size={14} />} label="To boarding" value={readiness.minutesToBoarding > 0 ? formatMinutes(readiness.minutesToBoarding) : "Now"} />

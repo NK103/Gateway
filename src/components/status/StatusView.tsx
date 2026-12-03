@@ -13,6 +13,17 @@ interface Status {
   flights: { provider: string; source: string; credentialsConfigured: boolean; baseUrl: string; rateLimit: { remaining: number | null; limit: number | null } };
   waitTimes: { provider: string; source: string; adapterImplemented: boolean };
   maps: { routable: string[]; osmExplorer: { overpassUrl: string; cacheTtlHours: number } };
+  sitaProducts: {
+    key: string;
+    name: string;
+    purpose: string;
+    baseUrl: string;
+    endpoints: string[];
+    caveat: string | null;
+    enabled: boolean;
+    source: "live" | "demo";
+    rateLimit: { remaining: number | null; limit: number | null; blockedForSec: number };
+  }[];
 }
 
 export function StatusView() {
@@ -25,8 +36,8 @@ export function StatusView() {
   }, []);
 
   return (
-    <AppShell>
-      <div className="mx-auto max-w-2xl pt-8">
+    <AppShell back="/" title="Data sources">
+      <div className="pt-3">
         <h1 className="text-[34px] leading-tight font-semibold tracking-[-0.03em]">Data sources</h1>
         <p className="mt-1.5 text-[15px] text-muted">GATEWAY always shows where information comes from. Simulated data is never presented as live.</p>
 
@@ -64,6 +75,47 @@ export function StatusView() {
             body={`Real airports in the Explorer use OpenStreetMap data (© OpenStreetMap contributors, ODbL), cached for ${s?.maps.osmExplorer.cacheTtlHours ?? 168} h and rate-limited server-side. It is displayed with a completeness report and is never used for routing.`}
           />
         </div>
+
+        <h2 className="mt-10 mb-1 px-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-muted">SITA APIs</h2>
+        <p className="mb-3 px-1 text-[13px] leading-snug text-muted">
+          One SITA key pair (OAuth2 client credentials) unlocks every product it is subscribed to. Choose which to call with <code className="text-[12px]">SITA_PRODUCTS</code>.
+        </p>
+        <Card className="divide-y divide-hairline">
+          {(s?.sitaProducts ?? []).map((p) => (
+            <details key={p.key} className="group px-4 py-3">
+              <summary className="flex cursor-pointer list-none items-center gap-3">
+                <span className={clsx("size-2 shrink-0 rounded-full", p.source === "live" ? "bg-go" : "bg-demo")} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14.5px] font-semibold tracking-tight">{p.name.replace("SITA ", "")}</span>
+                  <span className="block text-[12.5px] leading-snug text-muted">{p.purpose}</span>
+                </span>
+                <span className={clsx("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", p.source === "live" ? "bg-go-soft text-go" : "bg-demo-soft text-demo")}>
+                  {p.source === "live" ? "Live" : p.enabled ? "Fallback" : "Off"}
+                </span>
+              </summary>
+              <div className="mt-2 space-y-1 pl-5 text-[12px] leading-snug text-muted">
+                <p className="break-all">
+                  <span className="font-semibold text-ink-2">Base</span> {p.baseUrl}
+                </p>
+                {p.endpoints.map((e) => (
+                  <p key={e} className="break-all font-mono text-[11px]">
+                    GET {e}
+                  </p>
+                ))}
+                {p.rateLimit.limit != null && (
+                  <p>
+                    Rate limit: {p.rateLimit.remaining}/{p.rateLimit.limit} remaining{p.rateLimit.blockedForSec ? ` · paused ${p.rateLimit.blockedForSec}s` : ""}
+                  </p>
+                )}
+                {p.caveat && <p className="text-warn">{p.caveat}</p>}
+              </div>
+            </details>
+          ))}
+        </Card>
+        <p className="mt-2 px-1 text-[12px] leading-snug text-faint">
+          Without credentials: flights, weather, schedule, punctuality, alternatives and the board are simulated for the demo airport only; airport/airline facts come from a small bundled reference table. The flight-status
+          notification and advance delay notification APIs need a public webhook endpoint and are documented, not wired, in this prototype.
+        </p>
 
         <h2 className="mt-10 mb-3 px-1 text-[13px] font-semibold uppercase tracking-[0.06em] text-muted">Demo controls</h2>
         <Card className="divide-y divide-hairline">

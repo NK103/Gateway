@@ -17,8 +17,9 @@ const POLL_MS = 30_000;
  * A gate change is detected either from provider history or by comparing
  * against the last gate this device saw for the flight.
  */
-export function useFlight(flightNumber: string | null | undefined) {
-  const api = useApi<Flight>(flightNumber ? `/api/flights/${encodeURIComponent(flightNumber)}` : null, POLL_MS);
+export function useFlight(flightNumber: string | null | undefined, date?: string | null) {
+  const qs = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `?date=${date}` : "";
+  const api = useApi<Flight>(flightNumber ? `/api/flights/${encodeURIComponent(flightNumber)}${qs}` : null, POLL_MS);
   const [gateChange, setGateChange] = useState<GateChange | null>(null);
   const { push } = useToast();
   const announced = useRef<string | null>(null);

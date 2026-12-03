@@ -17,7 +17,8 @@ import { useFlight } from "@/hooks/useFlight";
 import { usePosition } from "@/hooks/usePosition";
 import { useTrip } from "@/hooks/useTrip";
 import { useNow } from "@/hooks/useNow";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useScreenHeight, useTabBarHeight } from "@/hooks/useScreen";
+import { TabBar } from "@/components/shell/TabBar";
 import { useWalkPreview } from "@/hooks/useWalkPreview";
 import { Segmented, Skeleton } from "@/components/ui/primitives";
 import { SourceBadge } from "@/components/ui/SourceBadge";
@@ -153,13 +154,13 @@ export function NavigateView() {
   }, [preview, floor]);
 
   // Layout
-  const desktop = useMediaQuery("(min-width: 1024px)");
+  // GATEWAY is a phone app: the map always uses the phone layout (bottom sheet above the tab bar).
+  const desktop = false;
   const [snap, setSnap] = useState<SheetSnap>("half");
-  const [vh, setVh] = useState(800);
-  useEffect(() => setVh(window.innerHeight), []);
-  const padding = desktop
-    ? { top: 24, bottom: 24, left: 460, right: 80 }
-    : { top: 70, bottom: snap === "peek" ? 196 : snap === "half" ? Math.round(vh * 0.52) : Math.round(vh * 0.5), left: 16, right: 64 };
+  const screenH = useScreenHeight();
+  const tabbarH = useTabBarHeight();
+  const vh = screenH - tabbarH;
+  const padding = { top: 100, bottom: tabbarH + (snap === "peek" ? 196 : Math.round(vh * 0.55)), left: 16, right: 64 };
 
   // Pickers
   const [startOpen, setStartOpen] = useState(false);
@@ -284,14 +285,14 @@ export function NavigateView() {
 
       {/* Floor switcher */}
       {map && (
-        <div className={clsx("absolute right-3 z-20", desktop ? "top-28" : "top-[110px]")}>
+        <div className="absolute right-3 z-20" style={{ top: "calc(var(--safe-top) + 60px)" }}>
           <FloorSwitcher floors={floors} value={floor} onChange={setFloor} routeFloors={routeFloors} />
         </div>
       )}
 
       {/* Floor caption */}
       {map && (
-        <div className={clsx("pointer-events-none absolute z-10", desktop ? "bottom-5 left-[472px]" : "top-[70px] left-3")}>
+        <div className="pointer-events-none absolute left-3 z-10" style={{ top: "calc(var(--safe-top) + 60px)" }}>
           <span className="rounded-full bg-white/85 px-3 py-1.5 text-[12px] font-medium text-ink-2 shadow-pill ring-1 ring-black/5 backdrop-blur-xl">
             {floors.find((f) => f.level === floor)?.shortName} · {floors.find((f) => f.level === floor)?.description}
           </span>
@@ -300,10 +301,14 @@ export function NavigateView() {
 
       {/* Mobile top bar */}
       {!desktop && (
-        <div className="absolute inset-x-3 top-[max(env(safe-area-inset-top),12px)] z-20 flex items-center justify-between">
-          <Link href="/" className="grid size-10 place-items-center rounded-full bg-white/90 shadow-pill ring-1 ring-black/5 backdrop-blur-xl" aria-label="Back">
+        <div className="absolute inset-x-3 z-20 flex items-center justify-between" style={{ top: "calc(var(--safe-top) + 6px)" }}>
+          <button
+            onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+            className="grid size-10 place-items-center rounded-full bg-white/90 shadow-pill ring-1 ring-black/5 backdrop-blur-xl"
+            aria-label="Back"
+          >
             <ArrowLeft size={18} />
-          </Link>
+          </button>
           <span className="rounded-full bg-demo-soft/95 px-2.5 py-1 text-[11.5px] font-medium text-demo shadow-pill backdrop-blur-xl">Demo airport · GWY</span>
         </div>
       )}
@@ -315,7 +320,7 @@ export function NavigateView() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="absolute inset-x-0 top-16 z-40 flex justify-center px-4 lg:top-5"
+            className="absolute inset-x-0 z-40 flex justify-center px-4" style={{ top: "calc(var(--safe-top) + 6px)" }}
           >
             <div className="flex items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-4 text-white shadow-float">
               <MapPin size={16} />
@@ -346,6 +351,8 @@ export function NavigateView() {
           </BottomSheet>
         )
       )}
+
+      <TabBar />
 
       {map && (
         <>

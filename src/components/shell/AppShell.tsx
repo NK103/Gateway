@@ -1,67 +1,62 @@
 "use client";
 import clsx from "clsx";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Compass, Home, Map, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Wordmark } from "./Logo";
 import { DemoIndicator } from "./DemoIndicator";
+import { TabBar } from "./TabBar";
 
-const NAV = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/navigate", label: "Map", icon: Map },
-  { href: "/security", label: "Security", icon: ShieldCheck },
-  { href: "/explore", label: "Explore", icon: Compass },
-];
-
-export function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
-  const path = usePathname();
+/**
+ * Screen scaffold: a scrolling page inside the phone, a large-title style
+ * header (or a back button), and the tab bar at the bottom.
+ */
+export function AppShell({
+  children,
+  back,
+  title,
+  action,
+  className,
+}: {
+  children: ReactNode;
+  /** Show a back button. `true` = browser history (falls back to Home); a string = that URL. */
+  back?: boolean | string;
+  /** Small centred title shown with a back button. */
+  title?: string;
+  action?: ReactNode;
+  className?: string;
+}) {
+  const router = useRouter();
+  const goBack = () => {
+    if (typeof back === "string") router.push(back);
+    else if (window.history.length > 1) router.back();
+    else router.push("/");
+  };
   return (
-    <div className="min-h-dvh pb-28 md:pb-12">
-      <header className="sticky top-0 z-40 border-b border-transparent bg-canvas/80 backdrop-blur-xl">
-        <div className={clsx("mx-auto flex h-16 items-center justify-between px-5", wide ? "max-w-6xl" : "max-w-5xl")}>
-          <Link href="/" aria-label="GATEWAY home">
-            <Wordmark />
-          </Link>
-          <nav className="hidden items-center gap-1 md:flex">
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={clsx(
-                  "rounded-full px-3.5 py-1.5 text-[14px] font-medium tracking-tight transition",
-                  path === n.href ? "bg-white text-ink shadow-sm ring-1 ring-black/5" : "text-muted hover:text-ink",
-                )}
-              >
-                {n.label}
+    <>
+      <div className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain" data-scroll-root>
+        <header className="sticky top-0 z-40 bg-canvas/80 backdrop-blur-xl backdrop-saturate-150" style={{ paddingTop: "var(--safe-top)" }}>
+          <div className="relative flex h-12 items-center justify-between px-4">
+            {back ? (
+              <button onClick={goBack} className="-ml-1.5 flex items-center gap-0.5 rounded-full py-1 pr-2 text-[16px] font-medium text-accent" aria-label="Back">
+                <ChevronLeft size={24} strokeWidth={2.2} />
+                Back
+              </button>
+            ) : (
+              <Link href="/" aria-label="GATEWAY home" className="pl-1">
+                <Wordmark />
               </Link>
-            ))}
-          </nav>
-          <DemoIndicator />
-        </div>
-      </header>
-      <main className={clsx("mx-auto px-5", wide ? "max-w-6xl" : "max-w-5xl")}>{children}</main>
-
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-center pb-[max(env(safe-area-inset-bottom),14px)] md:hidden">
-        <div className="flex gap-1 rounded-full bg-white/85 p-1.5 shadow-float ring-1 ring-black/5 backdrop-blur-xl">
-          {NAV.map((n) => {
-            const active = path === n.href;
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={clsx(
-                  "flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold tracking-tight transition",
-                  active ? "bg-ink text-white" : "text-muted",
-                )}
-              >
-                <n.icon size={17} strokeWidth={2.2} />
-                {active && <span>{n.label}</span>}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </div>
+            )}
+            {title && <p className="pointer-events-none absolute inset-x-24 truncate text-center text-[16px] font-semibold tracking-tight">{title}</p>}
+            <div className="flex items-center gap-2">{action ?? (title ? null : <DemoIndicator />)}</div>
+          </div>
+        </header>
+        <main className={clsx("px-4 pt-2", className)} style={{ paddingBottom: "calc(var(--tabbar-h) + 28px)" }}>
+          {children}
+        </main>
+      </div>
+      <TabBar />
+    </>
   );
 }

@@ -3,7 +3,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowLeft, Check, Compass, Navigation, Plane, Plus, Shuffle } from "lucide-react";
+import { Check, Compass, Navigation, Plane, Plus, Shuffle } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
 import { Button, Card, Skeleton } from "@/components/ui/primitives";
 import { SourceBadge } from "@/components/ui/SourceBadge";
@@ -40,11 +40,8 @@ export function FlightDetailsView({ flightNumber }: { flightNumber: string }) {
   };
 
   return (
-    <AppShell>
-      <div className="mx-auto max-w-2xl pt-4">
-        <Link href="/" className="-ml-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[14px] font-medium text-muted hover:text-ink">
-          <ArrowLeft size={16} /> Home
-        </Link>
+    <AppShell back title="Flight">
+      <div className="pt-2">
 
         {loading && !flight && (
           <div className="mt-6 space-y-4">
@@ -105,7 +102,7 @@ export function FlightDetailsView({ flightNumber }: { flightNumber: string }) {
 
             <RouteCard flight={flight} />
 
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5">
               <Tile label="Terminal" value={flight.terminal ?? "—"} />
               <Tile label="Gate" value={flight.gate ?? "TBA"} accent={Boolean(gateChange)} hint={!flight.gate ? "Not yet assigned" : undefined} />
               <Tile

@@ -1,5 +1,7 @@
 import { config, sitaConfigured, useLiveFlights } from "@/lib/server/config";
-import { rateLimitState } from "@/lib/server/sita/client";
+import { rateLimitFor, rateLimitState } from "@/lib/server/sita/client";
+import { allProducts, enabledProducts } from "@/lib/server/sita/products";
+import { liveFor } from "@/lib/server/services/insights";
 import { sitaWaitTimesConfigured } from "@/lib/server/sita/wait-times";
 import { jsonOk } from "@/lib/server/respond";
 
@@ -21,6 +23,17 @@ export async function GET() {
       source: sitaWaitTimesConfigured() && config.dataMode !== "demo" ? "live" : "demo",
       adapterImplemented: false,
     },
+    sitaProducts: allProducts().map((p) => ({
+      key: p.key,
+      name: p.name,
+      purpose: p.purpose,
+      baseUrl: p.baseUrl,
+      endpoints: p.endpoints,
+      caveat: p.caveat ?? null,
+      enabled: enabledProducts().has(p.key),
+      source: liveFor(p.key) ? "live" : "demo",
+      rateLimit: rateLimitFor(p.key),
+    })),
     maps: {
       routable: ["GWY (demo)"],
       osmExplorer: { overpassUrl: config.osm.overpassUrl, cacheTtlHours: config.osm.cacheTtlHours },

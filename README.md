@@ -4,13 +4,20 @@
 
 GATEWAY answers the questions travellers actually have: *Where is my gate? How long will it take? How long is security? Which checkpoint should I use? Am I going to make it? What do I do now that my gate changed?*
 
-This repository is a working prototype:
+This repository is a working prototype of a **phone app** (in a desktop browser it renders inside an iPhone-sized frame with a bottom tab bar):
+- boarding-pass scanning and upload (IATA BCBP barcodes, decoded on the device) or flight-number entry, with a "My trip" screen that shows everything
+- nine SITA APIs behind one server-side OAuth2 layer: flight status, weather, airport and airline reference, duration, schedule, historical punctuality, connections, FIDS boards and flight follower
 - real A\* routing on a pedestrian graph
 - checkpoint-aware journey planning
 - a MapLibre indoor map
 - a server-side SITA integration layer
 - an OpenStreetMap explorer
 - a complete demo mode that needs no API keys
+
+<p>
+  <img src="docs/screenshots/trip.png" width="49%" alt="My trip: boarding pass and live status" />
+  <img src="docs/screenshots/navigate.png" width="49%" alt="Indoor route to the gate" />
+</p>
 
 ---
 
@@ -42,6 +49,7 @@ Requires Node 20+.
 
 ### A 2-minute demo script
 
+0. **Pass** tab → **Create a sample** → **Save image**, then **Upload** that image. The barcode is decoded and **My trip** opens with the pass, live status, gate, readiness, destination weather and local time, flight facts, punctuality and alternatives. You can also **Enter a flight number** (e.g. `BA917`) or paste a BCBP string.
 1. **Home** — tap **LH 1234**. Your flight appears like a wallet pass, with readiness ("You're on time.").
 2. **Start navigation** — the route from Entrance 1 to Gate A7 is drawn. Security A is recommended because it has the lowest *walk + queue* total, not just the shortest queue.
 3. **From → Change → Scan marker → Rail Station exit** — the start moves to Level 0. The route now includes an escalator, and the readiness status changes.
@@ -59,7 +67,10 @@ Demo flights to try: `LH1234` (Munich), `BA917` (London, tight on time), `AF1145
 
 | Screen | Route | Highlights |
 |---|---|---|
-| Home | `/` | Greeting, smart search (flights, gates, destinations, airports, "coffee", "toilet"), flight pass, security snapshot, find nearby |
+| Home | `/` | Greeting, smart search (flights, gates, destinations, airports, "coffee", "toilet"), your flight, board link, security snapshot, find nearby |
+| Pass | `/pass` | Scan with the camera, upload a photo or screenshot, enter a flight number and date, paste a BCBP string, or create a sample pass |
+| My trip | `/trip` | Wallet pass with barcode, live status, gate change, readiness, go-to-gate, destination weather and forecast, local time, flight tracker, flight facts and schedule, punctuality, alternatives, booking details |
+| Board | `/board?iata=GWY&direction=D` | Departures and arrivals board for any airport (SITA FIDS) |
 | Flight details | `/flights/LH1234` | Status, delay, terminal/gate/boarding, gate-change banner, readiness, add to trip |
 | Navigate | `/navigate?flight=LH1234` · `?gate=A7` · `?category=cafe` | Indoor map, floor switcher, route, checkpoint comparison, turn-by-turn steps, accessibility modes, manual positioning, walk preview |
 | Security | `/security` | Waits, congestion, last update, provenance, recommendation for *your* gate |
@@ -89,15 +100,25 @@ src/
     api/osm/[iata]          OSM features + quality (cached, rate-limited)
     api/status              integration status (no secrets)
     api/demo/gate-change    POST — demo only
+    api/insights            GET ?carrier&number&from&to[&date&departure] — everything about a trip
+    api/weather/[iata]      SITA Weather
+    api/board/[iata]        SITA FIDS (?direction=A|D)
+    api/follower            SITA Flight Follower image
+    api/reference/…         SITA Airport / Airline Reference
   lib/
     types.ts                domain model + provenance (the API contract)
     navigation/             graph.ts (A*), planner.ts (checkpoint choice),
                             instructions.ts (steps), readiness.ts
     airport/demo-airport.ts the demo terminal: nodes, edges, gates, POIs, floor plan
     osm/                    Overpass query, OSM→GATEWAY transform, quality report
+    bcbp.ts                 IATA boarding-pass barcode parser (Res. 792)
+    barcode.ts              on-device decoding (BarcodeDetector / ZXing), PDF417 rendering
+    reference-data.ts       bundled airport/airline facts for offline use
     server/                 server-only: config, cache, http
-      sita/                 OAuth2 token provider, client, Flight Status mapper,
-                            wait-time adapter placeholder
+      sita/                 products.ts (all SITA APIs), OAuth2 token provider,
+                            client (per-product rate limits), Flight Status mapper,
+                            insight-mappers.ts (weather, reference, duration,
+                            schedule, historical, connection, FIDS), wait-time slot
       providers/            demo flights + simulated waits
       services/             choose live / cached / demo per request
   components/               UI: map/, navigate/, flight/, security/, explore/, ui/
@@ -143,6 +164,8 @@ See [`.env.example`](.env.example). All are optional.
 | `SITA_API_BASE_URL` | server | default `https://sitaopen.api.aero/flifo` |
 | `SITA_TOKEN_URL` | server | override token URL (default `{base}/oauth/token`) |
 | `SITA_TIMEOUT_MS` | server | upstream timeout |
+| `SITA_PRODUCTS` | server | comma-separated SITA products your key is subscribed to (default: all) |
+| `SITA_<PRODUCT>_BASE_URL`, `SITA_<PRODUCT>_TOKEN_URL` | server | per-product overrides, e.g. SITA QA hosts |
 | `SITA_WAITTIME_API_URL` | server | reserved for the wait-time adapter (see docs) |
 | `OVERPASS_API_URL` | server | use your own instance in production |
 | `OSM_CACHE_DIR`, `OSM_CACHE_TTL_HOURS`, `OSM_USER_AGENT` | server | OSM cache and etiquette |
@@ -170,6 +193,10 @@ Routing at a real airport needs a validated indoor model from the operator. The 
 | Indoor map, floor switching, route display, manual/QR positioning, walk preview | **Fully functional** (QR camera is simulated) |
 | Flight search and details, gate-change detection and notification | **Functional**; demo data now, SITA-ready |
 | SITA Flight Status (OAuth2, caching, rate limits, mapping) | **Implemented to the official docs**; needs credentials to run live |
+| SITA Weather, Airport/Airline Reference, Duration, Schedule, Historical, Connection, FIDS, Flight Follower | **Implemented to the official docs** (mappers unit-tested against documented examples); need credentials and subscriptions to run live |
+| SITA Flight Status Notification / Advance Delay Notification | **Documented, not wired**: they need a public webhook endpoint |
+| Boarding pass scan/upload/paste (BCBP) | **Fully functional**, unit-tested; on-device only |
+| Phone app shell (device frame on desktop, tab bar, back navigation) | **Fully functional** |
 | SITA wait times | **Placeholder adapter**: the API is not public; simulated data until SITA provides the spec |
 | OSM Explorer | **Implemented**; tested on a synthetic fixture, as Overpass was unreachable from the build sandbox |
 | Demo airport, flights and queues | **Simulated** and always labelled |

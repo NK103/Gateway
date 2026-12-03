@@ -6,13 +6,13 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Database, Loader2, Navigation } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronDown, ChevronUp, Database, Loader2, Navigation } from "lucide-react";
 import { EXPLORER_AIRPORTS } from "@/lib/osm/airports";
 import type { OsmAirportData, OsmCategory } from "@/lib/osm/transform";
 import { useApi } from "@/hooks/useApi";
 import { Card } from "@/components/ui/primitives";
 import { SourceBadge } from "@/components/ui/SourceBadge";
-import { Wordmark } from "@/components/shell/Logo";
+import { TabBar } from "@/components/shell/TabBar";
 
 const STYLE_URL = process.env.NEXT_PUBLIC_BASEMAP_STYLE_URL || "https://tiles.openfreemap.org/styles/positron";
 const FONT = ["Noto Sans Regular"];
@@ -75,7 +75,6 @@ export function OsmExplorer() {
       zoom: 14,
       attributionControl: false,
     });
-    m.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-right");
     m.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a>' }), "bottom-right");
     m.on("error", (e) => {
       if (!m.isStyleLoaded()) setBasemapError(Boolean(e));
@@ -165,7 +164,7 @@ export function OsmExplorer() {
         const coords = g.type === "Point" ? [g.coordinates] : g.type === "LineString" ? g.coordinates : g.coordinates[0];
         coords.forEach((c) => b.extend(c as [number, number]));
       }
-      m.fitBounds(b, { padding: { top: 40, bottom: 40, left: window.innerWidth >= 1024 ? 460 : 40, right: 60 }, duration: 1000, maxZoom: 17 });
+      m.fitBounds(b, { padding: { top: 40, bottom: 40, left: 40, right: 40 }, duration: 1000, maxZoom: 17 });
     } else if (data?.airport.center) {
       m.flyTo({ center: [data.airport.center.lon, data.airport.center.lat], zoom: 14 });
     } else if (known) {
@@ -174,21 +173,39 @@ export function OsmExplorer() {
   }, [data, mapReady, known]);
 
   const q = data?.quality;
+  const [collapsed, setCollapsed] = useState(false);
 
   return (
     <div className="fixed inset-0 bg-[#f2f2f4]">
-      <div className="absolute inset-0">
+      <div className="absolute inset-0" style={{ bottom: "var(--tabbar-h)" }}>
         <div ref={container} className="h-full w-full" />
       </div>
 
-      <aside className="absolute inset-x-3 bottom-3 z-10 max-h-[58dvh] overflow-y-auto rounded-[26px] bg-white/[0.96] p-5 shadow-float ring-1 ring-black/5 backdrop-blur-2xl lg:inset-x-auto lg:top-4 lg:bottom-4 lg:left-4 lg:max-h-none lg:w-[420px]">
-        <div className="flex items-center justify-between">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-          <span className="rounded-full bg-fill px-2.5 py-1 text-[11.5px] font-medium text-muted">OSM Explorer</span>
+      {/* Top bar: always a way back */}
+      <div className="absolute inset-x-3 z-20 flex items-center justify-between" style={{ top: "calc(var(--safe-top) + 6px)" }}>
+        <button
+          onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+          className="grid size-10 place-items-center rounded-full bg-white/90 shadow-pill ring-1 ring-black/5 backdrop-blur-xl"
+          aria-label="Back"
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <span className="rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-semibold text-ink-2 shadow-pill ring-1 ring-black/5 backdrop-blur-xl">OSM Explorer</span>
+      </div>
+
+      <aside
+        className={clsx(
+          "absolute inset-x-3 z-10 overflow-y-auto overscroll-contain rounded-[26px] bg-white/[0.96] p-5 shadow-float ring-1 ring-black/5 backdrop-blur-2xl transition-[max-height] duration-300",
+          collapsed ? "max-h-[148px] overflow-hidden" : "max-h-[56%]",
+        )}
+        style={{ bottom: "calc(var(--tabbar-h) + 10px)" }}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.03em]">{data?.airport.name ?? known?.name ?? iata}</h1>
+          <button onClick={() => setCollapsed((c) => !c)} className="grid size-8 shrink-0 place-items-center rounded-full bg-fill" aria-label={collapsed ? "Expand panel" : "Collapse panel"}>
+            {collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
         </div>
-        <h1 className="mt-5 text-[26px] leading-tight font-semibold tracking-[-0.03em]">{data?.airport.name ?? known?.name ?? iata}</h1>
         <p className="mt-1 text-[13.5px] text-muted">What OpenStreetMap knows about this airport today.</p>
 
         <div className="no-scrollbar -mx-5 mt-4 flex gap-1.5 overflow-x-auto px-5">
@@ -311,6 +328,7 @@ export function OsmExplorer() {
           </p>
         </div>
       </aside>
+      <TabBar />
     </div>
   );
 }

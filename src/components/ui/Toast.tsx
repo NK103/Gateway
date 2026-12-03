@@ -34,7 +34,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-[100] flex flex-col items-center gap-2 px-3" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 z-[150] flex flex-col items-center gap-2 px-3" style={{ top: "calc(var(--safe-top) + 8px)" }} aria-live="polite">
         <AnimatePresence>
           {items.map((t) => (
             <motion.div

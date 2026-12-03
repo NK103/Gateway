@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, ChevronRight, Plus } from "lucide-react";
+import { ArrowRight, ChevronRight, Plus, PlaneTakeoff, ScanLine } from "lucide-react";
+import { BoardingPassCard } from "@/components/pass/BoardingPassCard";
+import type { Trip } from "@/hooks/useTrip";
 import { AppShell } from "@/components/shell/AppShell";
 import { SearchBox } from "@/components/search/SearchBox";
 import { FlightCard } from "@/components/flight/FlightCard";
@@ -30,11 +32,11 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <section className="mx-auto max-w-2xl pt-8 md:pt-16">
-        <motion.h1 {...fade(0)} className="text-[38px] leading-[1.05] font-semibold tracking-[-0.035em] md:text-[52px]">
+      <section className="pt-4">
+        <motion.h1 {...fade(0)} className="text-[34px] leading-[1.05] font-semibold tracking-[-0.035em]">
           {hello}
         </motion.h1>
-        <motion.p {...fade(1)} className="mt-2 text-[16px] text-muted md:text-[18px]">
+        <motion.p {...fade(1)} className="mt-1.5 text-[15.5px] text-muted">
           From the terminal door to your gate, calmly.
         </motion.p>
         <motion.div {...fade(2)} className="relative z-20 mt-7">
@@ -42,13 +44,14 @@ export default function HomePage() {
         </motion.div>
       </section>
 
-      <div className="mx-auto mt-10 grid max-w-2xl gap-8 lg:max-w-5xl lg:grid-cols-[1.25fr_1fr] lg:gap-6">
+      <div className="mt-8 grid gap-8">
         <motion.section {...fade(3)} className="space-y-3">
           <SectionTitle>Your flight</SectionTitle>
-          {trip ? <TripCard flightNumber={trip.flightNumber} /> : <EmptyTrip />}
+          {trip ? <TripCard trip={trip} /> : <EmptyTrip />}
         </motion.section>
 
         <motion.aside {...fade(4)} className="space-y-8">
+          <BoardLink />
           <SecuritySnapshot />
           <QuickFind />
         </motion.aside>
@@ -57,11 +60,23 @@ export default function HomePage() {
   );
 }
 
-function TripCard({ flightNumber }: { flightNumber: string }) {
-  const { flight, meta, gateChange, loading, error } = useFlight(flightNumber);
+function TripCard({ trip }: { trip: Trip }) {
+  const flightNumber = trip.flightNumber;
+  const { flight, meta, gateChange, loading, error } = useFlight(flightNumber, trip.date);
   const { readiness, navigable } = useReadiness(flight);
   const { removeTrip } = useTrip();
   if (loading && !flight) return <Skeleton className="h-[300px] rounded-[26px]" />;
+  if (!flight && trip.pass) {
+    // A real boarding pass without live data (e.g. demo mode): still show the pass.
+    return (
+      <div className="space-y-2">
+        <Link href="/trip" className="block">
+          <BoardingPassCard trip={trip} showBarcode={false} />
+        </Link>
+        <p className="px-2 text-[12.5px] text-muted">{error ?? "Live status unavailable for this flight in demo mode."}</p>
+      </div>
+    );
+  }
   if (!flight) {
     return (
       <Card className="p-6">
@@ -78,8 +93,8 @@ function TripCard({ flightNumber }: { flightNumber: string }) {
       <FlightCard flight={flight} meta={meta} gateChange={gateChange} readiness={readiness} navigable={navigable} />
       <div className="flex items-center justify-between px-2">
         <SourceBadge meta={meta} />
-        <Link href={`/flights/${flight.flightNumber}`} className="text-[13px] font-medium text-muted hover:text-ink">
-          Flight details
+        <Link href="/trip" className="flex items-center text-[13px] font-semibold text-accent">
+          Everything about this trip <ChevronRight size={15} />
         </Link>
       </div>
     </div>
@@ -97,11 +112,15 @@ function EmptyTrip() {
         <div>
           <p className="text-[17px] font-semibold tracking-tight">Add your flight</p>
           <p className="mt-1 text-[14px] leading-snug text-muted">
-            Search above, or try one of the demo flights from Gateway International.
+            Scan your boarding pass, enter a flight number, or search above.
           </p>
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <Link href="/pass" className="mt-5 flex h-12 items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-semibold text-white">
+        <ScanLine size={18} /> Scan or upload boarding pass
+      </Link>
+      <p className="mt-4 text-[12.5px] font-medium text-muted">Or try a demo flight</p>
+      <div className="mt-2 flex flex-wrap gap-2">
         {[
           ["LH1234", "Munich"],
           ["BA917", "London"],
@@ -121,6 +140,21 @@ function EmptyTrip() {
       </div>
       <p className="mt-4 text-[12px] text-faint">Demo flights are simulated and clearly labelled.</p>
     </Card>
+  );
+}
+
+function BoardLink() {
+  return (
+    <Link href="/board" className="flex items-center gap-3.5 rounded-[22px] bg-white p-4 shadow-card ring-1 ring-black/[0.04] transition active:scale-[0.99]">
+      <span className="grid size-10 place-items-center rounded-2xl bg-ink text-white">
+        <PlaneTakeoff size={18} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold tracking-tight">Departures & arrivals</span>
+        <span className="block text-[13px] text-muted">Live flight board for any airport</span>
+      </span>
+      <ChevronRight size={18} className="text-faint" />
+    </Link>
   );
 }
 
